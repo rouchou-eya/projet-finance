@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escompte & Bordereau — Système Bancaire</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <span class="brand-mark">EB</span>
+                <div>
+                    <span class="brand-title">Escompte & Bordereau</span>
+                    <span class="brand-sub">Intérêts Simples • Effets de Commerce</span>
+                </div>
+            </div>
+            <button type="button" class="btn-outline" onclick="toggleFormules()">Règles & Formules</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="intro">
+            <h1>Bordereau d’Escompte</h1>
+            <p>Évaluation de la remise d’effets de commerce avant échéance, calcul de l’agio TTC et détermination de la valeur nette portée en compte.</p>
+        </section>
+
+        <!-- Résumé Financier -->
+        <section class="summary-strip">
+            <div class="summary-cell">
+                <span class="label">Total Nominal (V)</span>
+                <strong class="value" id="resNominal">0,000 DT</strong>
+            </div>
+            <div class="summary-cell">
+                <span class="label">Escompte Commercial</span>
+                <strong class="value" id="resEscompte">0,000 DT</strong>
+            </div>
+            <div class="summary-cell">
+                <span class="label">Commissions + TVA (19%)</span>
+                <strong class="value" id="resCommissions">0,000 DT</strong>
+            </div>
+            <div class="summary-cell">
+                <span class="label">Agio Total (TTC)</span>
+                <strong class="value accent-cobalt" id="resAgio">0,000 DT</strong>
+            </div>
+            <div class="summary-cell net-box">
+                <span class="label">Valeur Nette Portée en Compte</span>
+                <strong class="value" id="resNet">0,000 DT</strong>
+            </div>
+        </section>
+
+        <div class="workspace">
+            <!-- Colonne Paramètres -->
+            <aside class="panel">
+                <h2>Conditions Bancaires</h2>
+                <div class="field">
+                    <label for="dateRemise">Date de négociation (remise)</label>
+                    <input type="date" id="dateRemise" value="2026-03-15" onchange="recalculer()">
+                </div>
+                <div class="field">
+                    <label for="tauxEscompte">Taux d'escompte annuel (%)</label>
+                    <input type="number" id="tauxEscompte" value="7.5" step="0.1" oninput="recalculer()">
+                </div>
+                <div class="field">
+                    <label for="tauxEndos">Taux commission d'endos (%)</label>
+                    <input type="number" id="tauxEndos" value="0.6" step="0.1" oninput="recalculer()">
+                </div>
+                <div class="field">
+                    <label for="commFixe">Commission fixe / effet (DT)</label>
+                    <input type="number" id="commFixe" value="2.500" step="0.1" oninput="recalculer()">
+                </div>
+                <div class="field">
+                    <label for="joursBanque">Jours de banque supplémentaires</label>
+                    <input type="number" id="joursBanque" value="2" min="0" max="10" oninput="recalculer()">
+                </div>
+                <div class="field">
+                    <label for="tauxTva">TVA sur commissions (%)</label>
+                    <input type="number" id="tauxTva" value="19" step="1" oninput="recalculer()">
+                </div>
+            </aside>
+
+            <!-- Colonne Bordereau -->
+            <section class="panel">
+                <div class="panel-top">
+                    <h2>Portefeuille d'Effets Remis</h2>
+                    <button type="button" class="btn-ghost" onclick="chargerExemple()">Réinitialiser l'exemple</button>
+                </div>
+
+                <div class="add-row">
+                    <input type="text" id="refEffet" placeholder="Réf / Tiré (ex: Traite #104)">
+                    <input type="number" id="nominalEffet" placeholder="Valeur nominale (DT)" step="0.001">
+                    <input type="date" id="echeanceEffet" value="2026-05-14">
+                    <button type="button" class="btn-navy" onclick="ajouterEffet()">+ Ajouter l'effet</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Effet / Tiré</th>
+                                <th>Échéance</th>
+                                <th>Jours (n)</th>
+                                <th>Nominal (V)</th>
+                                <th>Escompte (E)</th>
+                                <th>Comm. Endos</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyEffets"></tbody>
+                    </table>
+                </div>
+
+                <!-- Détail du décompte -->
+                <div class="breakdown">
+                    <div class="breakdown-row">
+                        <span>Total Escompte Commercial (exonéré de TVA)</span>
+                        <strong id="detEscompte">0,000 DT</strong>
+                    </div>
+                    <div class="breakdown-row">
+                        <span>Total Commissions d'Endos</span>
+                        <strong id="detEndos">0,000 DT</strong>
+                    </div>
+                    <div class="breakdown-row">
+                        <span>Total Commissions Fixes (<span id="nbEffetsLabel">0</span> effets)</span>
+                        <strong id="detFixe">0,000 DT</strong>
+                    </div>
+                    <div class="breakdown-row">
+                        <span>TVA (19% sur commissions soumises)</span>
+                        <strong id="detTva">0,000 DT</strong>
+                    </div>
+                    <div class="breakdown-row total">
+                        <span>Agio Total Retenu (TTC)</span>
+                        <strong id="detAgio">0,000 DT</strong>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Encadré Formules -->
+        <section class="panel hidden" id="formulesPanel" style="margin-top: 22px;">
+            <h2>Méthodologie Financière du Bordereau d'Escompte</h2>
+            <div class="formulas-grid">
+                <div>
+                    <strong>1. Escompte commercial (Base 360)</strong>
+                    <p><code>E = (V × t × n) / 360</code> où <em>n</em> correspond au nombre de jours exacts entre la date de remise et l'échéance, majoré des jours de banque.</p>
+                </div>
+                <div>
+                    <strong>2. Commission d'endos</strong>
+                    <p><code>C_endos = (V × t_endos × n) / 360</code> calculée au prorata temporis sur la même durée <em>n</em>.</p>
+                </div>
+                <div>
+                    <strong>3. Agio TTC & Valeur Nette</strong>
+                    <p><code>Agio = E + C_endos + C_fixe + TVA</code><br><code>Valeur Nette = ∑V − Agio</code></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
